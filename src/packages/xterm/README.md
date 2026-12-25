@@ -12,15 +12,18 @@ The folders match upstream's, so its diffs line up:
 | `addons/addon-{webgl,search,serialize,image}`     | the addons Orca changes                       |
 | `variants/`, `scripts/`, `tests/`, `*.config.mts` | Orca's build, upstream merge and test setup   |
 
-The fit, ligatures, unicode11 and web-links addons still come from npm. The mobile app has its own npm copy and patch
-under `mobile/patches`.
+The fit, ligatures, unicode11 and web-links addons still come from npm. The mobile app links
+`@xterm/xterm` and the webgl addon from here. Its WebView engine compiles the TypeScript, because mobile release builds
+skip the root install and so have no `lib/`; `mobile/scripts/vendored-xterm-source.mjs` holds that setup.
 
 ## Changing xterm
 
 1. Edit the source. Mark a changed test or a surprising line with an `// Orca:` comment.
 2. `pnpm build:packages` rebuilds what changed. `pnpm dev`, `pnpm test` and the build scripts run it first. Restart
    `pnpm dev` after an edit here.
-3. `pnpm --dir src/packages/xterm test` runs xterm's unit tests.
+3. For the mobile app, `node scripts/build-terminal-webview-engine.mjs` in `mobile/` rebuilds its engine. The mobile
+   terminal uses WebGL on iOS and the DOM renderer on Android.
+4. `pnpm --dir src/packages/xterm test` runs xterm's unit tests.
 
 Upstream's code style stays as it is, so Orca's linters and formatter skip `src/`, `addons/` and `typings/`.
 
@@ -45,7 +48,7 @@ It makes a three-way merge of every vendored file, updates `upstream.json` and l
 
 1. Resolve the conflicts.
 2. Set each `package.json` version to the npm release built from that commit.
-3. Update the four npm addons in the root `package.json` to match.
+3. Update the four npm addons in the root `package.json`, and unicode11 in `mobile/package.json`, to match.
 4. Run `check:upstream-build` and `test` in this folder.
 
 `check:upstream-build` builds the untouched upstream commit with Orca's tools and compares the result with the bundles
